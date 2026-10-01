@@ -29,6 +29,7 @@
     "prebuild": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "tsc",
     "test": "vitest run",
+    "test:rules": "npx --yes firebase-tools@^15.16.0 emulators:exec --project demo-charproof --only firestore \"vitest run --config rules-tests/vitest.config.ts\"",
     "example": "tsx examples/demo.ts"
   },
   "dependencies": {
@@ -40,6 +41,7 @@
   "devDependencies": {
     "@emnapi/core": "^1.10.0",
     "@emnapi/runtime": "^1.10.0",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@xstate/test": "^0.5.1",
     "fake-indexeddb": "^6.2.5",
     "fast-check": "^4.8.0",
