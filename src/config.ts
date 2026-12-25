@@ -46,14 +46,14 @@ export function initializeZK(config: InitializeZKConfig) {
 
 export function getDb(): Firestore {
   if (!db) {
-    throw new Error("ZeroKnowledge library has not been initialized. Call initializeZK({ db, auth }) first.");
+    throw new Error("[charproof] Not initialized. Call initializeZK({ db, auth }) first.");
   }
   return db;
 }
 
 export function getAuth(): Auth {
   if (!auth) {
-    throw new Error("ZeroKnowledge library has not been initialized. Call initializeZK({ db, auth }) first.");
+    throw new Error("[charproof] Not initialized. Call initializeZK({ db, auth }) first.");
   }
   return auth;
 }

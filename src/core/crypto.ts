@@ -245,7 +245,7 @@ export async function generateVerificationCode(publicKeyB64: string): Promise<st
 
 /**
  * Generates a deterministic, pseudorandom document key for a given ledgerId,
- * bound to the user's Active Master Key (AMK).
+ * bound to the user's Account Master Key (AMK).
  */
 export async function blindLedgerId(amk: AesGcmKey, ledgerId: string): Promise<string> {
   const amkRaw = await getCrypto().exportSymmetricKey(amk);

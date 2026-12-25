@@ -1,8 +1,8 @@
-# Charproof Security Model & Operator Guide
+# Charproof security model and operator guide
 
 Charproof is a client-side zero-knowledge library. Its guarantees depend on both
-the library **and** how you deploy it. This document describes the trust model,
-the operator responsibilities, and the hardening changes in this release.
+the library **and** how you deploy it. This document describes the trust model
+and the operator responsibilities.
 
 ## 1. You MUST deploy the Firestore security rules
 
@@ -17,13 +17,14 @@ Key properties the rules enforce:
 - `users/{uid}/**` (account keys, keystore, pending devices) are **owner-only**.
 - `polls/{ledgerId}` and their `events` are **append-only and immutable** —
   events cannot be updated or deleted once written.
-- There is **no global chaff-pool document** and **no cross-tenant write path**.
+- `chaff_pool/current` is **read-only to clients** and written only by a
+  trusted server-side scheduled function.
 
 ## 2. Authenticate event authorship (multi-writer ledgers)
 
 An event envelope carries the signer's own public key, so a signature only
 proves "the author held *some* private key" — not *which* participant. Anyone
-holding the shared symmetric key could otherwise mint a keypair and impersonate
+holding the shared symmetric key could otherwise mint a key pair and impersonate
 another author.
 
 For any ledger with more than one writer, pass the set of authorized signer
@@ -37,7 +38,7 @@ session.subscribe(onUpdate, onError);
 
 When no allowlist is set, the library accepts any well-signed event
 (single-writer / trust-all mode). Maintain the allowlist from your application's
-membership semantics (e.g. an admin-signed membership event).
+membership semantics (e.g., an admin-signed membership event).
 
 > Residual limitation: Firestore cannot verify signatures, so authorship is
 > enforced **only** on the client during decryption/validation. Treat the
@@ -63,7 +64,7 @@ If `expectedVerificationCode` is omitted, approval proceeds without the check
 ## 4. Revocation semantics (forward-only)
 
 `revokeDevice` rotates the Account Master Key, re-wraps it for the remaining
-devices/recovery methods, and now **purges the revoked device from every keyring
+devices/recovery methods, and **purges the revoked device from every keyring
 version** (not just the active one), so it can no longer unwrap any historical
 AMK.
 
@@ -83,12 +84,9 @@ actually changed and its event count/timing. The pool of active ledger IDs lives
 in `chaff_pool/current`, which is **maintained server-side by a scheduled
 function** and is **read-only to clients** (see `firestore.rules`).
 
-Decoy payloads are now **byte-for-byte indistinguishable** from real AES-GCM
-output: cryptographically-random bytes, base64-encoded, with the same decoded
+Decoy payloads are **byte-for-byte indistinguishable** from real AES-GCM
+output: cryptographically random bytes, base64-encoded, with the same decoded
 length (and therefore identical encoded length and padding) as the real payload.
-The previous generator sampled uniform base64 characters (with `=` at arbitrary
-positions), which a snapshot adversary could classify and discard as malformed —
-defeating the deniability. That flaw is fixed.
 
 What this does and does not protect:
 
@@ -104,23 +102,22 @@ What this does and does not protect:
 - Tune the number of decoys per write via
   `new FirestoreLedgerEventStore({ decoyCount })` (default 3).
 
-## 6. Key-derivation hardening (migration notes)
+## 6. Key derivation and migration notes
 
-- **PBKDF2** now uses `600,000` iterations (OWASP 2023) with a **per-record
-  random salt** instead of a shared constant. Salts are stored alongside the
-  ciphertext. Phrase-recovery entries created before this change are still
-  readable via a legacy fallback (constant salt, 100k iterations).
-- **WebAuthn PRF** recovery keys now use the full **256 bits** of PRF output
-  instead of truncating to 128. PRF recovery material sealed by older versions
-  (128-bit) will not match; re-enable PRF recovery (`enablePrfRecovery`) on an
-  authorized device to re-seal under the new 256-bit key.
+- **PBKDF2** uses `600,000` iterations (OWASP 2023) with a **per-record random
+  salt** stored alongside the ciphertext. Legacy phrase-recovery entries
+  (constant salt, 100k iterations) remain readable via a fallback path.
+- **WebAuthn PRF** recovery keys use the full **256 bits** of PRF output. PRF
+  recovery material sealed by older versions (128-bit) will not match; re-enable
+  PRF recovery (`enablePrfRecovery`) on an authorized device to re-seal under
+  the 256-bit key.
 
 ## 7. No runtime mock / plaintext crypto in production
 
 There is **no** ambient `window.__MOCK_ZK` switch. The only crypto provider is
 the WebCrypto-backed one unless you explicitly inject an alternative for testing
-via `initializeZK({ db, auth, cryptoProvider })`. The plaintext mock providers
-are no longer part of the published package.
+via `initializeZK({ db, auth, cryptoProvider })`. Plaintext mock providers are
+not included in the published package.
 
 ## Reporting
 

@@ -2,7 +2,7 @@
  * Charproof - Zero-Knowledge Encryption and Identity Management Library Demo
  * 
  * This example application acts as both a step-by-step walkthrough of the library's
- * core ZK capabilities and a robust integration test runner. It demonstrates how to
+ * core ZK capabilities and an integration test runner. It demonstrates how to
  * perform zero-knowledge operations on multiple mock devices.
  * 
  * --- CRYPTOGRAPHIC CONCEPT SUMMARY FOR JUNIOR ENGINEERS ---
@@ -13,7 +13,7 @@
  *    shared database (Cloud Keystore).
  * 
  * 2. Device Keyrings:
- *    Every enrolled device (e.g. Mac, iPhone) has its own local asymmetric keypair (RSA-OAEP).
+ *    Every enrolled device (e.g., Mac, iPhone) has its own local asymmetric key pair (RSA-OAEP).
  *    The shared database holds a keyring mapping device IDs to the active AMK *wrapped* (encrypted)
  *    using each device's individual public key. Thus, any authorized device can decrypt the AMK,
  *    but the server/database cannot.
@@ -71,7 +71,7 @@ Object.defineProperty(globalThis, "localStorage", {
   configurable: true
 });
 
-// Style helpers for clean, beautifully colored console logs
+// Style helpers for colored console logs
 const colors = {
   reset: "\x1b[0m",
   green: "\x1b[32m",
@@ -104,7 +104,7 @@ function success(message: string) {
 async function runDemo() {
   header("INITIALIZING CHARPROOF DEMO & INTEGRATION TEST");
 
-  // 1. Setup shared global components (Database, Cryptography, and PRF Provider mocks)
+  // 1. Set up shared global components (Database, Cryptography, and PRF Provider mocks)
   const cryptoProvider = new DeterministicCryptoProvider(42);
   const accountKeyStore = new MockAccountKeyStore(); // Simulates Firestore Account Keystore
   const eventStore = new MockLedgerEventStore();     // Simulates Firestore Ledger Events Store
@@ -116,7 +116,7 @@ async function runDemo() {
   // ----------------------------------------------------
   header("STAGE 1: DEVICE A GENESIS FLOW");
   // ----------------------------------------------------
-  // Device A acts as the user's primary device (e.g. Alice's Mac)
+  // Device A acts as the user's primary device (e.g., Alice's Mac)
   const devA_Store = new MockLocalDeviceStore("device-a", "Alice's Mac");
   const authA = new MockAuthProvider();
   authA.currentUser = {
@@ -158,7 +158,7 @@ async function runDemo() {
   // ----------------------------------------------------
   header("STAGE 2: MULTI-DEVICE ENROLLMENT FLOW (DEVICE B)");
   // ----------------------------------------------------
-  // Device B acts as the user's secondary device (e.g. Alice's iPhone)
+  // Device B acts as the user's secondary device (e.g., Alice's iPhone)
   const devB_Store = new MockLocalDeviceStore("device-b", "Alice's iPhone");
   const authB = new MockAuthProvider();
   authB.currentUser = { ...authA.currentUser }; // Logged in as the same user
@@ -170,7 +170,7 @@ async function runDemo() {
   setSessionProviders({ ledgerEventStore: eventStore, accountKeyStore, localDeviceStore: devB_Store, authProvider: authB });
 
   log("Device B requesting access to Alice's account...");
-  // Device B generates its local RSA keypair, registers its public key in the
+  // Device B generates its local RSA key pair, registers its public key in the
   // database, and requests authorization from primary devices.
   await requestDeviceAuthorization();
   const pendingDevice = await accountKeyStore.getPendingDevice("device-b");
@@ -248,7 +248,7 @@ async function runDemo() {
   // ----------------------------------------------------
   header("STAGE 4: MNEMONIC RECOVERY FLOW (DEVICE C)");
   // ----------------------------------------------------
-  // Switch back to Device A to setup phrase-based recovery
+  // Switch back to Device A to set up phrase-based recovery
   log("Switching back to Device A to configure recovery phrase...");
   setDeviceServiceProviders({ accountKeyStore, localDeviceStore: devA_Store, authProvider: authA });
   setRecoveryProviders({ accountKeyStore, localDeviceStore: devA_Store, authProvider: authA });
