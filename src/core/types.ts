@@ -111,7 +111,7 @@ export interface RecoveryMethod {
 }
 
 /**
- * The master zero-knowledge account document stored in Firestore `/users/{uid}`.
+ * The master zero-knowledge account document stored in Firestore at `/users/{uid}/account_keys/default`.
  * Maps active devices, recovery methods, and the encrypted Account Master Key matrix.
  */
 export interface AccountKeysDocument {

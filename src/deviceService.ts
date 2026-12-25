@@ -126,7 +126,7 @@ export async function getActiveAmk(): Promise<{ amk: AesGcmKey, amkId: string }>
     try {
       const user = auth.getCurrentUser();
       if (!user || user.isAnonymous) {
-        const err = new Error("Must be signed in to access AMK.");
+        const err = new Error("User must be signed in to access the Account Master Key.");
         (err as any).retryable = false;
         throw err;
       }
@@ -195,7 +195,7 @@ export async function getActiveAmk(): Promise<{ amk: AesGcmKey, amkId: string }>
 
 export async function getAmkById(targetAmkId: string): Promise<AesGcmKey> {
   const user = auth.getCurrentUser();
-  if (!user || user.isAnonymous) throw new Error("Must be signed in.");
+  if (!user || user.isAnonymous) throw new Error("User must be signed in.");
 
   // Fast path: already unwrapped this AMK version earlier in the session.
   const cached = amkByIdCache.get(targetAmkId);
@@ -209,7 +209,7 @@ export async function getAmkById(targetAmkId: string): Promise<AesGcmKey> {
 
   const deviceId = getDeviceId();
   const accountKeys = await store.getAccountKeys();
-  if (!accountKeys) throw new Error("Account keys missing.");
+  if (!accountKeys) throw new Error("Account keys document not found.");
 
   const wrappedAmkBase64 = accountKeys.keyring[targetAmkId]?.[deviceId];
   if (!wrappedAmkBase64) {
@@ -217,7 +217,7 @@ export async function getAmkById(targetAmkId: string): Promise<AesGcmKey> {
   }
 
   const deviceKeys = await local.loadDeviceKeys();
-  if (!deviceKeys) throw new Error("Device keys missing.");
+  if (!deviceKeys) throw new Error("Local device keys not found.");
 
   const amkBuffer = await unwrapAmkById(accountKeys, deviceId, deviceKeys.privateKey, targetAmkId);
 
@@ -315,7 +315,7 @@ async function tryRecoverAmkWithPrf(data: AccountKeysDocument): Promise<{ amk: A
 
 export async function registerCurrentDevice(amk: AesGcmKey, amkId: string): Promise<void> {
   const user = auth.getCurrentUser();
-  if (!user) throw new Error("Must be signed in.");
+  if (!user) throw new Error("User must be signed in.");
 
   const deviceKeyPair = await generateDeviceKeyPair();
   const privB64 = await exportDevicePrivateKey(deviceKeyPair.privateKey);
@@ -326,7 +326,7 @@ export async function registerCurrentDevice(amk: AesGcmKey, amkId: string): Prom
 
   const deviceId = getDeviceId();
   const currentDoc = await store.getAccountKeys();
-  if (!currentDoc) throw new Error("Account keys missing.");
+  if (!currentDoc) throw new Error("Account keys document not found.");
 
   const updatedDoc = await prepareRegistrationData(
     amk,
@@ -414,7 +414,7 @@ async function setupGenesisDevice(uid: string): Promise<{ amk: AesGcmKey, amkId:
     // for this device (the winner's, if this is the same device).
     const winningDoc = await store.getAccountKeys();
     if (!winningDoc) {
-      const err = new Error("Genesis race lost but no account document is present; retry.");
+      const err = new Error("Genesis race lost and no account keys document was found. Please retry.");
       (err as any).retryable = true;
       throw err;
     }
@@ -444,7 +444,7 @@ async function setupGenesisDevice(uid: string): Promise<{ amk: AesGcmKey, amkId:
 
 export async function enablePrfRecovery(): Promise<void> {
   const user = auth.getCurrentUser();
-  if (!user) throw new Error("Must be signed in.");
+  if (!user) throw new Error("User must be signed in.");
 
   const { amk, amkId } = await getActiveAmk();
   const rawAmk = await getCrypto().exportSymmetricKey(amk);
@@ -622,7 +622,7 @@ export async function requestDeviceAuthorization(): Promise<void> {
   await local.saveDeviceKeys({ privateKey: privB64, publicKey: pubB64 });
 
   const accountKeys = await store.getAccountKeys();
-  if (!accountKeys) throw new Error("Account keys document missing.");
+  if (!accountKeys) throw new Error("Account keys document not found.");
 
   const pendingData = await preparePendingDeviceRequest(
     deviceId,
@@ -666,7 +666,7 @@ export async function approveDeviceAuthorization(
 ): Promise<void> {
   const currentDeviceId = getDeviceId();
   const localKeys = await local.loadDeviceKeys();
-  if (!localKeys) throw new Error("Local device keys missing.");
+  if (!localKeys) throw new Error("Local device keys not found.");
 
   // Out-of-band MITM check: the AMK is about to be wrapped to the pending
   // device's public key. If a verification code was supplied, ensure it matches
@@ -753,17 +753,17 @@ export function subscribePendingRequests(
               );
               (req as any).decryptedDeviceName = decryptedName;
             } else {
-              (req as any).decryptedDeviceName = "Unknown Device";
+              (req as any).decryptedDeviceName = "Unknown device";
             }
           } catch (err) {
             console.error("Failed to decrypt pending device name:", err);
-            (req as any).decryptedDeviceName = "Unreadable Device Name";
+            (req as any).decryptedDeviceName = "Unreadable device";
           }
           decryptedRequests.push(req);
         }
       } else {
         for (const req of filteredRequests) {
-          (req as any).decryptedDeviceName = "Unknown Device";
+          (req as any).decryptedDeviceName = "Unknown device";
           decryptedRequests.push(req);
         }
       }
@@ -791,7 +791,7 @@ export function subscribeAuthorizedDevices(
       const decryptedList: DecryptedDevice[] = [];
 
       for (const [deviceId, device] of Object.entries(accountKeys.devices)) {
-        let plainName = "Unreadable Device";
+        let plainName = "Unreadable device";
         try {
           plainName = await decryptPayload(amk, device.encryptedDeviceName);
         } catch (err) {

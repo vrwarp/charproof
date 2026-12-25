@@ -230,8 +230,8 @@ describe("session Integration Tests", () => {
     unsubscribe();
   });
 
-  test("Access Denied throws when no credentials found and no key provided", async () => {
-    await expect(getLedgerSession("non-existent-ledger")).rejects.toThrow("Access Denied");
+  test("Access denied throws when no credentials found and no key provided", async () => {
+    await expect(getLedgerSession("non-existent-ledger")).rejects.toThrow("Access denied");
   });
 
   test("subscribe routes errors thrown inside the snapshot handler to onError", async () => {

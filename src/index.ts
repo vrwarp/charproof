@@ -1,4 +1,4 @@
-// Entry point for `@letusmeet/zero-knowledge`
+// Entry point for `charproof`
 
 // Dependency Injection Config
 export { initializeZK, getDb, getAuth } from "./config";

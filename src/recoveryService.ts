@@ -38,7 +38,7 @@ export function setRecoveryProviders(providers: {
  * ## 1. Key Generation (Setup)
  * 1.  **Mnemonic:** Generate a 24-word BIP39 mnemonic.
  * 2.  **RSA Pair:** Generate a random **RSA-OAEP 2048-bit Key Pair** (The AIRK).
- * 3.  **Symmetric Protector:** Derive a symmetric **AES-GCM 256-bit Key** from the mnemonic using PBKDF2 (100,000 iterations, SHA-256).
+ * 3.  **Symmetric Protector:** Derive a symmetric **AES-GCM 256-bit Key** from the mnemonic using PBKDF2-SHA256 (600,000 iterations with a random per-record salt).
  * 4.  **Seal Private Key:** Encrypt the RSA Private Key (exported as PKCS8) with the Symmetric Protector.
  * 5.  **Registration:** Store in `recoveryMethods`:
  *     *   `publicKey`: The RSA Public Key (Base64 SPKI).
@@ -59,7 +59,7 @@ export function setRecoveryProviders(providers: {
  */
 export async function setupPhraseRecovery(): Promise<string> {
   const user = auth.getCurrentUser();
-  if (!user || user.isAnonymous) throw new Error("Must be signed in.");
+  if (!user || user.isAnonymous) throw new Error("User must be signed in.");
 
   // 1. Generate mnemonic
   const mnemonic = bip39.generateMnemonic(256);
@@ -115,16 +115,16 @@ export async function setupPhraseRecovery(): Promise<string> {
  */
 export async function recoverAmkWithPhrase(mnemonic: string): Promise<{ amk: AesGcmKey, amkId: string }> {
   const user = auth.getCurrentUser();
-  if (!user || user.isAnonymous) throw new Error("Must be signed in.");
+  if (!user || user.isAnonymous) throw new Error("User must be signed in.");
 
   const data = await store.getAccountKeys();
-  if (!data) throw new Error("Account keys not found.");
+  if (!data) throw new Error("Account keys document not found.");
   
   const method = data.recoveryMethods["__recovery_phrase"];
   if (!method || !method.publicKey) throw new Error("Recovery phrase method not set up.");
   
   const encryptedPrivData = (method as any).encryptedPrivateKey;
-  if (!encryptedPrivData) throw new Error("Recovery private key missing from Firestore.");
+  if (!encryptedPrivData) throw new Error("Recovery private key missing from account keys.");
   
   const { ciphertext, iv, kdfSalt, kdfIterations } = JSON.parse(encryptedPrivData);
 

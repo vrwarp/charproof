@@ -21,7 +21,7 @@ export class FirestoreAccountKeyStore implements AccountKeyStore {
   private getUid(): string {
     const user = getAuth().currentUser;
     if (!user) {
-      throw new Error("Must be signed in to perform this operation.");
+      throw new Error("User must be signed in to perform this operation.");
     }
     return user.uid;
   }
@@ -43,7 +43,7 @@ export class FirestoreAccountKeyStore implements AccountKeyStore {
         attempts++;
         const isPermissionDenied = e.code === "permission-denied" || e.message?.toLowerCase().includes("permission-denied");
         if (isPermissionDenied && attempts < maxAttempts) {
-          console.warn(`[FirestoreAccountKeyStore] Transient permission-denied detected (attempt ${attempts}/${maxAttempts}). Retrying getAccountKeys in ${delay}ms...`);
+          console.warn(`[charproof] Transient permission-denied detected (attempt ${attempts}/${maxAttempts}). Retrying getAccountKeys in ${delay}ms...`);
           await new Promise(resolve => setTimeout(resolve, delay));
           delay *= 2;
           continue;
@@ -62,7 +62,7 @@ export class FirestoreAccountKeyStore implements AccountKeyStore {
       runTransaction(getDb(), async (transaction) => {
         const snap = await transaction.get(ref);
         if (!snap.exists()) {
-          throw new Error("Account keys document missing.");
+          throw new Error("Account keys document not found.");
         }
         const current = snap.data() as AccountKeysDocument;
         const updated = await updater(current);
@@ -140,7 +140,7 @@ export class FirestoreAccountKeyStore implements AccountKeyStore {
       runTransaction(getDb(), async (transaction) => {
         const snap = await transaction.get(accountKeysRef);
         if (!snap.exists()) {
-          throw new Error("Account keys missing.");
+          throw new Error("Account keys document not found.");
         }
         const current = snap.data() as AccountKeysDocument;
         const updated = await accountUpdater(current);

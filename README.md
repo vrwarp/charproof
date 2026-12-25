@@ -6,14 +6,14 @@ Charproof is a standalone zero-knowledge encryption and identity management libr
 
 ## Features
 
-- **Client-Side Zero-Knowledge Encryption**: All application ledger events, user credentials, and metadata are encrypted client-side using WebCrypto.
-- **Multi-Device Support**: Securely enroll and authorize secondary devices without exposing decryption keys to the server.
-- **Hardware-Backed Recovery**: Securely backup and recover access keys using WebAuthn's PRF extension.
+- **Client-side zero-knowledge encryption**: All application ledger events, user credentials, and metadata are encrypted client-side using WebCrypto.
+- **Multi-device support**: Enroll and authorize secondary devices without exposing decryption keys to the server.
+- **Hardware-backed recovery**: Back up and recover access keys using WebAuthn's PRF extension.
 - **Built for Firestore**: Integrates directly with Cloud Firestore stores.
 
 ## Installation
 
-Install from the NPM registry:
+Install from npm:
 
 ```bash
 npm install charproof
@@ -56,11 +56,9 @@ to production, read [`SECURITY.md`](./SECURITY.md) and deploy the bundled
 There is no runtime mock/plaintext-crypto switch; the production crypto provider
 is WebCrypto unless you explicitly inject one via `initializeZK({ db, auth, cryptoProvider })`.
 
-## Developer & API Guide
+## Developer and API guide
 
-Charproof provides a comprehensive API for bootstrapping a zero-knowledge context, managing secondary devices, encrypting transaction logs, and setting up hardware/phrase-based recovery.
-
-### 1. Bootstrapping and Dependency Injection
+### 1. Bootstrapping and dependency injection
 
 Before invoking any zero-knowledge operations, configure the database and authentication providers using your application's Firebase instance:
 
@@ -107,7 +105,7 @@ initializeZK({
 
 > **Set-once values.** `prfSalt`, `rpId`, and `userVerification` participate in
 > key derivation / credential scoping — changing any of them after credentials
-> exist can make previously-sealed data unrecoverable, so pick them once per
+> exist can make previously sealed data unrecoverable, so pick them once per
 > deployment. The default `userVerification: 'discouraged'` matches the value
 > earlier versions derived (existing credentials keep recovering) and yields full
 > PRF on platform authenticators, which perform user verification regardless of
@@ -117,11 +115,11 @@ initializeZK({
 > given one (uv=1) would derive a different key and silently fail recovery.
 > `'required'` forces uv=1 on every ceremony.
 
-### 2. Device Lifecycle and Key Management
+### 2. Device lifecycle and key management
 
 Every device enrolling in a user's ZK workspace maintains its own local key pairs (RSA-OAEP for key wrapping, ECDSA for signing) saved in IndexedDB.
 
-#### Requesting Device Enrollment (New Device)
+#### Requesting device enrollment (new device)
 On a new, unauthorized device, trigger the authorization request:
 
 ```typescript
@@ -136,7 +134,7 @@ try {
 }
 ```
 
-#### Approving a Device (Primary Device)
+#### Approving a device (primary device)
 On an already authorized device, listen for and approve pending devices:
 
 ```typescript
@@ -147,16 +145,16 @@ subscribePendingRequests((pendingDevices) => {
   pendingDevices.forEach(async (device) => {
     // Approve device (re-seals the Account Master Key using the pending device's public key)
     await approveDeviceAuthorization(device);
-    console.log(`Approved device: ${device.deviceName}`);
+    console.log(`Approved device: ${device.deviceId}`);
   });
 });
 ```
 
-### 3. ZK Encrypted Ledger Sessions
+### 3. Zero-knowledge encrypted ledger sessions
 
-Charproof lets you record, append, and stream fully client-side encrypted event logs (ledgers) securely.
+Ledger sessions encrypt and sign each event on the client before writing it to Firestore.
 
-#### Creating a New Ledger
+#### Creating a new ledger
 ```typescript
 import { createLedgerSession } from 'charproof';
 
@@ -170,7 +168,7 @@ await session.appendEvent({
 });
 ```
 
-#### Loading an Existing Ledger
+#### Loading an existing ledger
 ```typescript
 import { getLedgerSession } from 'charproof';
 
@@ -183,14 +181,14 @@ const session = await getLedgerSession(ledgerId, {
 const unsubscribe = session.subscribe((events) => {
   events.forEach((event) => {
     console.log("Decrypted event action:", event.action);
-    console.log("Verified Signer:", event.signerPublicKey);
+    console.log("Verified signer:", event.signerPublicKey);
   });
 });
 ```
 
-### 4. Asymmetric Phrase Recovery (BIP39 Mnemonic Backup)
+### 4. Asymmetric phrase recovery (BIP39 mnemonic backup)
 
-Enables users to safely backup their Account Master Key using a secure 24-word recovery phrase.
+Enables users to back up their Account Master Key using a 24-word recovery phrase.
 
 > **Recovery is optional at account genesis.** Account creation binds a PRF
 > (passkey) recovery custodian when the authenticator supports it, but if PRF
@@ -201,7 +199,7 @@ Enables users to safely backup their Account Master Key using a secure 24-word r
 > `setupPhraseRecovery()` or `enablePrfRecovery()` right away, because clearing
 > local storage before a method exists is unrecoverable.
 
-#### Setting up Recovery Phrase
+#### Setting up a recovery phrase
 ```typescript
 import { setupPhraseRecovery } from 'charproof';
 
@@ -221,19 +219,22 @@ const { amk, amkId } = await recoverAmkWithPhrase(phrase);
 console.log(`AMK successfully recovered! ID: ${amkId}`);
 ```
 
-### 5. Core Interfaces & Types Reference
+### 5. Core interfaces and types reference
 
 All types and interfaces are exported at the library root and can be imported from `charproof`.
 
 #### `LedgerSession`
-The primary interface for client-side encrypted event log interaction:
+The primary interface for client-side encrypted event log interaction (the concrete `DefaultLedgerSession` class also provides `setAuthorizedSigners(publicKeys: Iterable<string> | null)` for multi-writer allowlisting):
 ```typescript
 export interface LedgerSession {
   // Appends a new event payload (encrypted client-side with AES-GCM and signed with ECDSA)
   appendEvent(action: any): Promise<void>;
   
   // Subscribes to real-time decrypted updates of the log
-  subscribe(onUpdate: (events: DecryptedLedgerEvent[]) => void): () => void;
+  subscribe(
+    onUpdate: (events: DecryptedLedgerEvent[]) => void,
+    onError?: (error: Error) => void
+  ): () => void;
   
   // Retrieves the first event in the ledger (Genesis)
   getGenesisEvent(): Promise<DecryptedLedgerEvent | null>;
@@ -250,13 +251,13 @@ export interface LedgerSession {
 Emitted by ledger subscribers when a new event is retrieved and decrypted:
 ```typescript
 export interface DecryptedLedgerEvent {
-  action: any;             // The original decrypted payload (e.g. { type: 'VOTE' })
+  action: any;             // The original decrypted payload (e.g., { type: 'VOTE' })
   signerPublicKey: string; // Base64 SPKI public key of the device that authored this event
 }
 ```
 
 #### `AccountKeysDocument`
-The schema structure of the root account document stored in Firestore (`/users/{uid}`):
+The schema structure of the root account document stored in Firestore at `/users/{uid}/account_keys/default`:
 ```typescript
 export interface AccountKeysDocument {
   activeAmkId: string;                      // The active Account Master Key version ID (e.g., "amk_v1")
@@ -282,18 +283,16 @@ export interface PendingDevice {
 }
 ```
 
----
+## Example application
 
-## Example Application
-
-Charproof includes a comprehensive interactive example application and end-to-end integration test runner that demonstrates the complete cryptographic lifecycle:
+Charproof includes an example script that walks through the full cryptographic lifecycle:
 
 1. **Stage 1 (Genesis)**: Setting up the initial Account Master Key (AMK) and writing encrypted ledger events.
 2. **Stage 2 (Enrollment)**: Registering and authorizing a secondary device B to the user's account.
 3. **Stage 3 (Decryption)**: Retrieving active AMK on device B and client-side decrypting the ledger events.
-4. **Stage 4 (Phrase Recovery)**: Generating a mnemonic phrase, and recovering the AMK on a clean, new device C.
+4. **Stage 4 (Phrase recovery)**: Generating a mnemonic phrase and recovering the AMK on a new device C.
 
-To run the example app:
+To run the example script:
 
 ```bash
 npm run example

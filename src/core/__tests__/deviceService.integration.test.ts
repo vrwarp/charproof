@@ -256,7 +256,7 @@ describe("deviceService Integration Tests", () => {
 
   test("Auth guard - throws when signed out", async () => {
     authProvider.currentUser = null;
-    await expect(getActiveAmk()).rejects.toThrow("Must be signed in to access AMK.");
+    await expect(getActiveAmk()).rejects.toThrow("User must be signed in to access the Account Master Key.");
   });
 
   test("Keystore round-trip with rotated AMKs", async () => {

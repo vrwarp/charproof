@@ -40,7 +40,7 @@ export async function derivePrfMasterKey(credentialIds?: string[]): Promise<{ ma
 
     try {
       const user = auth.getCurrentUser();
-      if (!user) throw new Error("Must be signed in to derive PRF key.");
+      if (!user) throw new Error("User must be signed in to derive a PRF key.");
 
       // For silent check (no IDs provided), check IndexedDB
       if (!credentialIds || credentialIds.length === 0) {

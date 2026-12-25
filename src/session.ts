@@ -305,5 +305,5 @@ export async function getLedgerSession(
     );
   }
 
-  throw new Error("Access Denied: No credentials found and no shareable key provided.");
+  throw new Error("Access denied: no credentials found and no shareable key provided.");
 }
